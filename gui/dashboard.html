@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bank - Client Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Client Dashboard</h1>
+  <a href="login.html" id="logoutLink">Log out</a>
+</header>
+<main>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="margin:0;">Account</h2>
+      <div>Status: <span id="statusLabel" class="status">-</span></div>
+    </div>
+    <div class="row">
+      <div><label for="clientName">Client Name</label><input type="text" id="clientName" readonly></div>
+      <div><label for="accountNumber">Account Number</label><input type="text" id="accountNumber" readonly></div>
+      <div><label for="balance">Balance</label><input type="text" id="balance" readonly></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Transactions</h2>
+    <div class="row">
+      <div>
+        <label for="amount">Amount ($)</label>
+        <input type="text" id="amount" placeholder="e.g. 100.00" autocomplete="off">
+        <div class="error" id="amountError"></div>
+      </div>
+      <div>
+        <label for="targetAccount">Target account (transfer only)</label>
+        <input type="text" id="targetAccount" placeholder="ACC-XXXX" autocomplete="off">
+        <div class="error" id="targetError"></div>
+      </div>
+    </div>
+    <button id="depositBtn">Deposit</button>
+    <button id="withdrawBtn">Withdraw</button>
+    <button id="transferBtn">Transfer</button>
+    <button id="statementBtn">View Statement</button>
+    <p class="hint">Transfer limit: $1,000.00 per transaction and per day.</p>
+
+    <label>Notification</label>
+    <div class="notification" id="notification"></div>
+  </div>
+
+  <div class="card" id="statementCard" style="display:none;">
+    <h2>Statement</h2>
+    <table>
+      <thead><tr><th>#</th><th>Type</th><th>Amount</th><th>Balance after</th></tr></thead>
+      <tbody id="statementBody"></tbody>
+    </table>
+    <p class="hint" id="statementEmpty">No transactions yet.</p>
+  </div>
+
+  <div class="card">
+    <label for="accountSelect">Test fixture: view as account</label>
+    <select id="accountSelect">
+      <option value="ACC-1001">ACC-1001 - Verified</option>
+      <option value="ACC-2002">ACC-2002 - Verified</option>
+      <option value="ACC-3003">ACC-3003 - Suspended</option>
+      <option value="ACC-4004">ACC-4004 - Closed</option>
+      <option value="ACC-5005">ACC-5005 - Unverified</option>
+    </select>
+    <p class="hint">Only for testing: switches the logged-in account so each state can be checked.</p>
+  </div>
+</main>
+
+<script src="bank.js"></script>
+<script>
+const bank = createDemoBank();
+const statements = {};          // accountNumber -> list of entries
+let currentAccNo = null;
+
+// Which operations each state allows (TA's final rules, docs/TEAM_NOTES.md section 2)
+const ALLOWED = {
+  Verified:   { deposit: true,  withdraw: true,  transfer: true  },
+  Suspended:  { deposit: true,  withdraw: false, transfer: false },
+  Closed:     { deposit: false, withdraw: false, transfer: false },
+  Unverified: { deposit: false, withdraw: false, transfer: false }
+};
+
+const $ = (id) => document.getElementById(id);
+
+function money(x) {
+  return x.toLocaleString("en-US", { style: "currency", currency: "USD" });
+}
+
+function render() {
+  const acc = bank.service.findAccount(currentAccNo);
+  if (!acc) {
+    $("clientName").value = "";
+    $("accountNumber").value = currentAccNo || "";
+    $("balance").value = "";
+    $("statusLabel").textContent = "Unknown";
+    $("statusLabel").className = "status";
+    ["depositBtn", "withdrawBtn", "transferBtn", "statementBtn"].forEach(id => $(id).disabled = true);
+    notify("Account not found", false);
+    return;
+  }
+  $("clientName").value = acc.clientName;
+  $("accountNumber").value = acc.getAccountNumber();
+  $("balance").value = money(acc.getBalance());
+  $("statusLabel").textContent = acc.getStatus();
+  $("statusLabel").className = "status " + acc.getStatus();
+
+  const rules = ALLOWED[acc.getStatus()] || { deposit: false, withdraw: false, transfer: false };
+  $("depositBtn").disabled = !rules.deposit;
+  $("withdrawBtn").disabled = !rules.withdraw;
+  $("transferBtn").disabled = !rules.transfer;
+  $("statementBtn").disabled = false;   // viewing is always allowed
+}
+
+function notify(message, success) {
+  $("notification").textContent = message;
+  $("notification").className = "notification " + (success ? "success" : "failure");
+}
+
+// Amount rule: negative, zero or non-numeric -> inline error, no submit
+function readAmount() {
+  const raw = $("amount").value.trim();
+  let error = "";
+  if (raw === "") error = "Please enter an amount.";
+  else if (!/^-?\d+(\.\d+)?$/.test(raw)) error = "Amount must be a number.";
+  else if (Number(raw) <= 0) error = "Amount must be greater than 0.";
+  $("amountError").textContent = error;
+  $("amount").classList.toggle("invalid", error !== "");
+  return error ? null : Number(raw);
+}
+
+function readTarget() {
+  const raw = $("targetAccount").value.trim();
+  let error = "";
+  if (raw === "") error = "Target account cannot be blank.";
+  else if (!/^ACC-\d{4}$/.test(raw)) error = "Invalid format. Expected format: ACC-XXXX.";
+  $("targetError").textContent = error;
+  $("targetAccount").classList.toggle("invalid", error !== "");
+  return error ? null : raw;
+}
+
+function record(type, amount) {
+  const acc = bank.service.findAccount(currentAccNo);
+  (statements[currentAccNo] = statements[currentAccNo] || []).push({ type, amount, after: acc.getBalance() });
+}
+
+$("depositBtn").addEventListener("click", () => {
+  $("targetError").textContent = "";
+  const amount = readAmount();
+  if (amount === null) return;
+  const msg = bank.controller.handleDeposit(currentAccNo, amount);
+  const ok = msg === "Deposit successful";
+  if (ok) record("Deposit", amount);
+  notify(msg, ok);
+  render();
+});
+
+$("withdrawBtn").addEventListener("click", () => {
+  $("targetError").textContent = "";
+  const amount = readAmount();
+  if (amount === null) return;
+  const msg = bank.controller.handleWithdrawal(currentAccNo, amount);
+  const ok = msg === "Withdrawal successful";
+  if (ok) record("Withdrawal", amount);
+  notify(msg, ok);
+  render();
+});
+
+$("transferBtn").addEventListener("click", () => {
+  const amount = readAmount();
+  const target = readTarget();
+  if (amount === null || target === null) return;
+  const msg = bank.controller.handleTransfer(currentAccNo, target, amount);
+  const ok = msg === "Transfer successful";
+  if (ok) record("Transfer to " + target, amount);
+  notify(msg, ok);
+  render();
+});
+
+$("statementBtn").addEventListener("click", () => {
+  const list = statements[currentAccNo] || [];
+  $("statementBody").innerHTML = "";
+  list.forEach((s, i) => {
+    const tr = document.createElement("tr");
+    [String(i + 1), s.type, money(s.amount), money(s.after)].forEach(text => {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.appendChild(td);
+    });
+    $("statementBody").appendChild(tr);
+  });
+  $("statementEmpty").style.display = list.length ? "none" : "block";
+  $("statementCard").style.display = "block";
+});
+
+$("accountSelect").addEventListener("change", (e) => {
+  currentAccNo = e.target.value;
+  $("notification").textContent = "";
+  $("notification").className = "notification";
+  $("statementCard").style.display = "none";
+  render();
+});
+
+// Start: account from login page, or the first demo account
+let fromLogin = null;
+try { fromLogin = sessionStorage.getItem("clientId"); } catch (err) { /* storage unavailable */ }
+currentAccNo = fromLogin || "ACC-1001";
+if ([...$("accountSelect").options].some(o => o.value === currentAccNo)) $("accountSelect").value = currentAccNo;
+render();
+</script>
+</body>
+</html>

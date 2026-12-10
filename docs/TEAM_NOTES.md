@@ -60,6 +60,7 @@ Test class names must end in `Test` (or `WBT`), otherwise Maven skips them silen
 | DEF-05 | `ClientController.handleTransfer` | Message prints `($1000.0)` | Must be `($1,000.00)` |
 | DEF-06 | `Account.transfer` | Target account can be `Unverified` and still receives money | Unverified accounts permit no deposits |
 | DEF-07 | `Account` constructor / `setStatus` | Accept any string (e.g. `"closed"`, `"banana"`) | Only Unverified/Verified/Suspended/Closed |
+| DEF-08 | `ClientController.handleDeposit/handleWithdrawal` | Unknown account number gives `Invalid amount or account closed` (misleading) | Should say the account was not found, like `handleTransfer` does |
 
 ## 5. Task division
 | | **Omar** | **Logy** | **Shahd** |

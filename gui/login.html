@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bank - Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Bank System</h1></header>
+<main>
+  <div class="card" style="max-width:440px;margin:40px auto;">
+    <h2>Login</h2>
+    <form id="loginForm" novalidate>
+      <label for="clientId">Client ID</label>
+      <input type="text" id="clientId" placeholder="ACC-XXXX" autocomplete="off">
+      <div class="error" id="clientIdError"></div>
+
+      <label for="password">Password / PIN</label>
+      <input type="password" id="password" autocomplete="off">
+      <div class="error" id="passwordError"></div>
+
+      <label>Role</label>
+      <div class="roles">
+        <label><input type="radio" name="role" id="roleClient" value="Client"> Client</label>
+        <label><input type="radio" name="role" id="roleAdmin" value="Administrator"> Administrator</label>
+      </div>
+      <div class="error" id="roleError"></div>
+
+      <button type="submit" id="loginBtn">Login</button>
+    </form>
+    <div class="notification" id="loginMessage" style="margin-top:16px;"></div>
+    <p class="hint">Demo accounts: ACC-1001 (Verified), ACC-2002 (Verified), ACC-3003 (Suspended),
+      ACC-4004 (Closed), ACC-5005 (Unverified). Any password in the valid format.</p>
+  </div>
+</main>
+
+<script>
+// Field rules from the TA (docs/TEAM_NOTES.md section 2)
+function validateClientId(value) {
+  if (value.trim() === "") return "Client ID cannot be blank.";
+  if (!/^ACC-\d{4}$/.test(value)) return "Invalid format. Expected format: ACC-XXXX.";
+  return "";
+}
+
+function validatePassword(value) {
+  if (value.length < 4) return "Password must be at least 4 characters long.";
+  if (value.length > 8) return "Password cannot exceed 8 characters.";
+  if (!/^[A-Za-z0-9]+$/.test(value)) return "Password must contain alphanumeric characters only.";
+  return "";
+}
+
+function validateRole(role) {
+  return role ? "" : "Please select a user role.";
+}
+
+function showError(inputId, errorId, message) {
+  document.getElementById(errorId).textContent = message;
+  if (inputId) document.getElementById(inputId).classList.toggle("invalid", message !== "");
+}
+
+document.getElementById("loginForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const clientId = document.getElementById("clientId").value;
+  const password = document.getElementById("password").value;
+  const checked = document.querySelector("input[name=role]:checked");
+  const role = checked ? checked.value : null;
+
+  const idErr = validateClientId(clientId);
+  const pwErr = validatePassword(password);
+  const roleErr = validateRole(role);
+  showError("clientId", "clientIdError", idErr);
+  showError("password", "passwordError", pwErr);
+  showError(null, "roleError", roleErr);
+
+  const msg = document.getElementById("loginMessage");
+  if (idErr || pwErr || roleErr) {
+    msg.className = "notification failure";
+    msg.textContent = "Please fix the errors above.";
+    return;
+  }
+
+  if (role === "Administrator") {
+    msg.className = "notification success";
+    msg.innerHTML = 'Administrator login successful. Open the <a href="admin.html">admin page</a>.';
+    return;
+  }
+
+  try { sessionStorage.setItem("clientId", clientId); } catch (err) { /* storage unavailable */ }
+  window.location.href = "dashboard.html";
+});
+</script>
+</body>
+</html>

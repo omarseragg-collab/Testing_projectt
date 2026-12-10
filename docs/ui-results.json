@@ -1,0 +1,250 @@
+[
+  {
+    "id": "UI01",
+    "title": "Login page renders all fields",
+    "steps": "Open login.html",
+    "expected": "Client ID, Password, Role (Client/Administrator) and Login button are visible",
+    "actual": "All fields visible",
+    "result": "Pass"
+  },
+  {
+    "id": "UI02",
+    "title": "Blank Client ID",
+    "steps": "Client ID = '' , Password = abcd, Role = Client, click Login",
+    "expected": "Client ID cannot be blank.",
+    "actual": "Client ID cannot be blank.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI03",
+    "title": "Client ID 'ACC-123' (7 characters (one digit short))",
+    "steps": "Client ID = ACC-123, Password = abcd, Role = Client, click Login",
+    "expected": "Invalid format. Expected format: ACC-XXXX.",
+    "actual": "Invalid format. Expected format: ACC-XXXX.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI04",
+    "title": "Client ID 'ACC-12345' (9 characters (one digit too many))",
+    "steps": "Client ID = ACC-12345, Password = abcd, Role = Client, click Login",
+    "expected": "Invalid format. Expected format: ACC-XXXX.",
+    "actual": "Invalid format. Expected format: ACC-XXXX.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI05",
+    "title": "Client ID 'acc-1234' (lowercase prefix)",
+    "steps": "Client ID = acc-1234, Password = abcd, Role = Client, click Login",
+    "expected": "Invalid format. Expected format: ACC-XXXX.",
+    "actual": "Invalid format. Expected format: ACC-XXXX.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI06",
+    "title": "Client ID 'ACC-12A4' (letter instead of digit)",
+    "steps": "Client ID = ACC-12A4, Password = abcd, Role = Client, click Login",
+    "expected": "Invalid format. Expected format: ACC-XXXX.",
+    "actual": "Invalid format. Expected format: ACC-XXXX.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI07",
+    "title": "Password with 3 characters (below minimum)",
+    "steps": "Client ID = ACC-1001, Password = abc, Role = Client",
+    "expected": "Password must be at least 4 characters long.",
+    "actual": "Password must be at least 4 characters long.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI08",
+    "title": "Password with 9 characters (above maximum)",
+    "steps": "Client ID = ACC-1001, Password = abcdefghi, Role = Client",
+    "expected": "Password cannot exceed 8 characters.",
+    "actual": "Password cannot exceed 8 characters.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI09",
+    "title": "Password with a symbol",
+    "steps": "Client ID = ACC-1001, Password = ab#d, Role = Client",
+    "expected": "Password must contain alphanumeric characters only.",
+    "actual": "Password must contain alphanumeric characters only.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI10",
+    "title": "No role selected",
+    "steps": "Client ID = ACC-1001, Password = abcd, no role",
+    "expected": "Please select a user role.",
+    "actual": "Please select a user role.",
+    "result": "Pass"
+  },
+  {
+    "id": "UI11",
+    "title": "Valid login, password of exactly 8 characters",
+    "steps": "Client ID = ACC-1001, Password = abcdefgh, Role = Client",
+    "expected": "No errors; dashboard opens for ACC-1001",
+    "actual": "Opened dashboard for ACC-1001",
+    "result": "Pass"
+  },
+  {
+    "id": "UI12",
+    "title": "Valid login, password of exactly 4 characters",
+    "steps": "Client ID = ACC-2002, Password = ab12, Role = Client",
+    "expected": "No errors; dashboard opens for ACC-2002",
+    "actual": "Opened dashboard for ACC-2002",
+    "result": "Pass"
+  },
+  {
+    "id": "UI13",
+    "title": "Verified account: status label and buttons",
+    "steps": "View as ACC-1001",
+    "expected": "Label 'Verified'; enabled: deposit, withdraw, transfer, statement",
+    "actual": "Label 'Verified'; enabled: deposit, withdraw, transfer, statement",
+    "result": "Pass"
+  },
+  {
+    "id": "UI14",
+    "title": "Suspended account: status label and buttons",
+    "steps": "View as ACC-3003",
+    "expected": "Label 'Suspended'; enabled: deposit, statement",
+    "actual": "Label 'Suspended'; enabled: deposit, statement",
+    "result": "Pass"
+  },
+  {
+    "id": "UI15",
+    "title": "Closed account: status label and buttons",
+    "steps": "View as ACC-4004",
+    "expected": "Label 'Closed'; enabled: statement",
+    "actual": "Label 'Closed'; enabled: statement",
+    "result": "Pass"
+  },
+  {
+    "id": "UI16",
+    "title": "Unverified account: status label and buttons",
+    "steps": "View as ACC-5005",
+    "expected": "Label 'Unverified'; enabled: statement",
+    "actual": "Label 'Unverified'; enabled: statement",
+    "result": "Pass"
+  },
+  {
+    "id": "UI17",
+    "title": "Deposit with amount '-50'",
+    "steps": "ACC-1001, Amount = '-50', click Deposit",
+    "expected": "Inline error 'Amount must be greater than 0.', nothing submitted, balance $1,500.00",
+    "actual": "Inline error 'Amount must be greater than 0.'; notification ''; balance $1,500.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI18",
+    "title": "Deposit with amount '0'",
+    "steps": "ACC-1001, Amount = '0', click Deposit",
+    "expected": "Inline error 'Amount must be greater than 0.', nothing submitted, balance $1,500.00",
+    "actual": "Inline error 'Amount must be greater than 0.'; notification ''; balance $1,500.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI19",
+    "title": "Deposit with amount 'abc'",
+    "steps": "ACC-1001, Amount = 'abc', click Deposit",
+    "expected": "Inline error 'Amount must be a number.', nothing submitted, balance $1,500.00",
+    "actual": "Inline error 'Amount must be a number.'; notification ''; balance $1,500.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI20",
+    "title": "Deposit with amount ''",
+    "steps": "ACC-1001, Amount = '', click Deposit",
+    "expected": "Inline error 'Please enter an amount.', nothing submitted, balance $1,500.00",
+    "actual": "Inline error 'Please enter an amount.'; notification ''; balance $1,500.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI21",
+    "title": "Valid deposit",
+    "steps": "ACC-1001 (balance $1,500.00), Amount = 100, Deposit",
+    "expected": "'Deposit successful', balance $1,600.00",
+    "actual": "'Deposit successful', balance $1,600.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI22",
+    "title": "Withdraw just above balance",
+    "steps": "ACC-2002 (balance $250.00), Amount = 250.01, Withdraw",
+    "expected": "Failure message shown in red, balance stays $250.00",
+    "actual": "'Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount', balance $250.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI23",
+    "title": "Withdraw exactly the balance",
+    "steps": "ACC-2002 (balance $250.00), Amount = 250, Withdraw",
+    "expected": "'Withdrawal successful', balance $0.00",
+    "actual": "'Withdrawal successful', balance $0.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI24",
+    "title": "Transfer exactly the $1,000.00 limit",
+    "steps": "ACC-1001, Amount = 1000, Target = ACC-2002, Transfer",
+    "expected": "'Transfer successful', balance $500.00",
+    "actual": "'Transfer successful', balance $500.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI25",
+    "title": "Transfer above the limit: message format",
+    "steps": "ACC-1001, Amount = 1000.01, Target = ACC-2002, Transfer",
+    "expected": "'Transfer failed: Check status, balance, or transfer limit ($1,000.00)'",
+    "actual": "'Transfer failed: Check status, balance, or transfer limit ($1000.0)'",
+    "result": "Fail"
+  },
+  {
+    "id": "UI26",
+    "title": "Daily limit: two transfers of 600",
+    "steps": "ACC-1001, transfer 600 to ACC-2002 twice",
+    "expected": "1st succeeds; 2nd fails (1,200 > $1,000 per day)",
+    "actual": "1st: 'Transfer successful', 2nd: 'Transfer successful', balance $300.00",
+    "result": "Fail"
+  },
+  {
+    "id": "UI27",
+    "title": "Transfer to an Unverified account",
+    "steps": "ACC-1001, Amount = 100, Target = ACC-5005 (Unverified), Transfer",
+    "expected": "Transfer rejected (Unverified accounts cannot receive deposits)",
+    "actual": "'Transfer successful'",
+    "result": "Fail"
+  },
+  {
+    "id": "UI28",
+    "title": "Transfer with blank target",
+    "steps": "ACC-1001, Amount = 100, Target = '', Transfer",
+    "expected": "Inline error 'Target account cannot be blank.', nothing submitted",
+    "actual": "'Target account cannot be blank.'",
+    "result": "Pass"
+  },
+  {
+    "id": "UI29",
+    "title": "Transfer to a non-existing account",
+    "steps": "ACC-1001, Amount = 100, Target = ACC-9999, Transfer",
+    "expected": "'Transfer failed: Account not found'",
+    "actual": "'Transfer failed: Account not found'",
+    "result": "Pass"
+  },
+  {
+    "id": "UI30",
+    "title": "View Statement after two transactions",
+    "steps": "ACC-1001: deposit 50, withdraw 20, View Statement",
+    "expected": "Statement shows 2 rows (Deposit 50, Withdrawal 20)",
+    "actual": "Statement visible with 2 rows",
+    "result": "Pass"
+  },
+  {
+    "id": "UI31",
+    "title": "Closed account can still view statement",
+    "steps": "View as ACC-4004 (Closed), View Statement",
+    "expected": "Statement opens (Closed = view only)",
+    "actual": "Statement opened",
+    "result": "Pass"
+  }
+]
