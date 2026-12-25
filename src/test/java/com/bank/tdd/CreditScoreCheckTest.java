@@ -24,4 +24,19 @@ class CreditScoreCheckTest {
     void tdd02_notVerified_rejected(String status) {
         assertFalse(check.isApproved(700, 400, status));
     }
+
+    @ParameterizedTest(name = "TDD03: score {0} is out of range -> exception")
+    @ValueSource(ints = {299, 851})
+    void tdd03_scoreOutOfRange_throws(int score) {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> check.isApproved(score, 400, "Verified"));
+
+        assertEquals("Invalid credit score. Score must be between 300 and 850.", e.getMessage());
+    }
+
+    @ParameterizedTest(name = "TDD04: score {0} is on the edge of the range -> approved")
+    @ValueSource(ints = {300, 850})
+    void tdd04_scoreOnRangeEdge_approved(int score) {
+        assertTrue(check.isApproved(score, 400, "Verified"));
+    }
 }
