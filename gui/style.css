@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #f2f4f7;
+  color: #1d2433;
+}
+header {
+  background: #16324f;
+  color: #fff;
+  padding: 14px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+header h1 { font-size: 20px; margin: 0; }
+header a { color: #cfe0f2; font-size: 14px; }
+main { max-width: 760px; margin: 28px auto; padding: 0 16px; }
+.card {
+  background: #fff;
+  border: 1px solid #dde2ea;
+  border-radius: 8px;
+  padding: 22px 26px;
+  margin-bottom: 18px;
+}
+.card h2 { margin: 0 0 16px; font-size: 17px; }
+label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 4px; }
+input[type=text], input[type=password], select {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #b9c2d0;
+  border-radius: 5px;
+  font-size: 15px;
+}
+input[readonly] { background: #f5f6f8; color: #333; }
+input.invalid { border-color: #c62828; }
+.error { color: #c62828; font-size: 13px; min-height: 18px; margin-top: 3px; }
+.roles label { display: inline; font-weight: normal; margin-right: 18px; }
+.row { display: flex; gap: 14px; }
+.row > div { flex: 1; }
+button {
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 5px;
+  background: #1f6feb;
+  color: #fff;
+  cursor: pointer;
+  margin: 14px 8px 0 0;
+}
+button:disabled { background: #b8c0cc; color: #eef0f3; cursor: not-allowed; }
+.status {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.status.Verified { background: #e3f4e5; color: #1b6e2a; }
+.status.Suspended { background: #fff2d6; color: #8a5a00; }
+.status.Closed { background: #fde3e3; color: #a12020; }
+.status.Unverified { background: #e8eaee; color: #4a5160; }
+.notification {
+  padding: 11px 14px;
+  border-radius: 5px;
+  font-size: 14px;
+  min-height: 42px;
+  background: #f5f6f8;
+  border: 1px solid #dde2ea;
+}
+.notification.success { background: #e3f4e5; border-color: #9fd3a8; color: #1b6e2a; }
+.notification.failure { background: #fde3e3; border-color: #efa6a6; color: #a12020; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e6e9ee; }
+.hint { font-size: 12px; color: #6b7385; }

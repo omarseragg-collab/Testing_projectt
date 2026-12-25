@@ -61,6 +61,8 @@ Test class names must end in `Test` (or `WBT`), otherwise Maven skips them silen
 | DEF-06 | `Account.transfer` | Target account can be `Unverified` and still receives money | Unverified accounts permit no deposits |
 | DEF-07 | `Account` constructor / `setStatus` | Accept any string (e.g. `"closed"`, `"banana"`) | Only Unverified/Verified/Suspended/Closed |
 | DEF-08 | `AccountService.findAccount` (line 109) | An account with a `null` number makes every search throw `NullPointerException`, even for valid accounts after it (test `lNull_nullAccountNumber_crashes`) | Search should skip it or reject null numbers on creation; fix: `accountNumber.equals(acc.getAccountNumber())` |
+| DEF-09 | `ClientController.handleDeposit/handleWithdrawal` | Unknown account number gives `Invalid amount or account closed` (misleading) | Should say the account was not found, like `handleTransfer` does |
+| DEF-10 (proposed, agree before final) | `Account.transfer` | A transfer from an account to itself succeeds (returns `true`, balance unchanged) | A transfer needs a different target account; reject it |
 
 ## 5. Task division
 | | **Omar** | **Logy** | **Shahd** |
