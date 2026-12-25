@@ -3,6 +3,6 @@ package com.bank.service;
 public class CreditScoreCheck {
 
     public boolean isApproved(int creditScore, double amount, String accountStatus) {
-        return true;
+        return "Verified".equals(accountStatus);
     }
 }
