@@ -246,5 +246,117 @@
     "expected": "Statement opens (Closed = view only)",
     "actual": "Statement opened",
     "result": "Pass"
+  },
+  {
+    "id": "UI32",
+    "title": "Login with a non-existing account",
+    "steps": "Client ID = ACC-9999, Password = abcd, Role = Client, click Login",
+    "expected": "Error 'No account found with this Client ID.', dashboard does not open",
+    "actual": "Error 'No account found with this Client ID.', still on login page: True",
+    "result": "Pass"
+  },
+  {
+    "id": "UI33",
+    "title": "Open the dashboard without logging in",
+    "steps": "Clear session, open dashboard.html directly",
+    "expected": "Sent back to login.html; no account data shown",
+    "actual": "Redirected to login.html",
+    "result": "Pass"
+  },
+  {
+    "id": "UI34",
+    "title": "Old message cleared on a new invalid amount",
+    "steps": "ACC-1001: deposit 100, then Amount = -5, Deposit",
+    "expected": "Inline error shown and the old 'Deposit successful' is gone",
+    "actual": "1st: 'Deposit successful'; then inline error 'Amount must be greater than 0.', notification ''",
+    "result": "Pass"
+  },
+  {
+    "id": "UI35",
+    "title": "Balance is kept after reloading",
+    "steps": "ACC-1001: deposit 100, reload the page",
+    "expected": "Balance still $1,600.00 (saved in localStorage)",
+    "actual": "Balance after reload $1,600.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI36",
+    "title": "Status change from the admin side shows on the dashboard",
+    "steps": "Dashboard open for ACC-1001; in a second tab apply 'Violation' to ACC-1001 and save",
+    "expected": "Without reloading: label 'Suspended', Withdraw and Transfer disabled",
+    "actual": "Label 'Suspended'; Withdraw enabled: False; Transfer enabled: False",
+    "result": "Pass"
+  },
+  {
+    "id": "UI37",
+    "title": "Suspended: re-enabled Withdraw button clicked",
+    "steps": "ACC-3003 (Suspended), remove 'disabled' from Withdraw in DevTools, Amount = 50, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $300.00",
+    "actual": "'Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount', balance $300.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI38",
+    "title": "Suspended: re-enabled Transfer button clicked",
+    "steps": "ACC-3003 (Suspended), remove 'disabled' from Transfer in DevTools, Amount = 50, Target = ACC-2002, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $300.00",
+    "actual": "'Transfer failed: Check status, balance, or transfer limit ($1000.0)', balance $300.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI39",
+    "title": "Closed: re-enabled Deposit button clicked",
+    "steps": "ACC-4004 (Closed), remove 'disabled' from Deposit in DevTools, Amount = 50, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $200.00",
+    "actual": "'Deposit failed: Invalid amount or account closed', balance $200.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI40",
+    "title": "Closed: re-enabled Withdraw button clicked",
+    "steps": "ACC-4004 (Closed), remove 'disabled' from Withdraw in DevTools, Amount = 50, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $200.00",
+    "actual": "'Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount', balance $200.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI41",
+    "title": "Closed: re-enabled Transfer button clicked",
+    "steps": "ACC-4004 (Closed), remove 'disabled' from Transfer in DevTools, Amount = 50, Target = ACC-2002, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $200.00",
+    "actual": "'Transfer failed: Check status, balance, or transfer limit ($1000.0)', balance $200.00",
+    "result": "Pass"
+  },
+  {
+    "id": "UI42",
+    "title": "Unverified: re-enabled Deposit button clicked",
+    "steps": "ACC-5005 (Unverified), remove 'disabled' from Deposit in DevTools, Amount = 50, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $100.00",
+    "actual": "'Deposit successful', balance $150.00",
+    "result": "Fail"
+  },
+  {
+    "id": "UI43",
+    "title": "Unverified: re-enabled Withdraw button clicked",
+    "steps": "ACC-5005 (Unverified), remove 'disabled' from Withdraw in DevTools, Amount = 50, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $100.00",
+    "actual": "'Withdrawal successful', balance $50.00",
+    "result": "Fail"
+  },
+  {
+    "id": "UI44",
+    "title": "Unverified: re-enabled Transfer button clicked",
+    "steps": "ACC-5005 (Unverified), remove 'disabled' from Transfer in DevTools, Amount = 50, Target = ACC-2002, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $100.00",
+    "actual": "'Transfer successful', balance $50.00",
+    "result": "Fail"
+  },
+  {
+    "id": "UI45",
+    "title": "Transfer to the same account",
+    "steps": "ACC-1001, Amount = 100, Target = ACC-1001, Transfer",
+    "expected": "Transfer rejected (target must be a different account)",
+    "actual": "'Transfer successful', balance $1,500.00",
+    "result": "Fail"
   }
 ]

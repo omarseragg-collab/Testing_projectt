@@ -193,7 +193,7 @@ class IntegrationTest {
 
         @Test
         @DisplayName("IT12: deposit to unknown account ACC-9999 -> failure, no account changed")
-        // Note: the message says 'Invalid amount or account closed' even though the account does not exist (DEF-08)
+        // Note: the message says 'Invalid amount or account closed' even though the account does not exist (DEF-09)
         void it12_unknownAccountDeposit() {
             String msg = controller.handleDeposit("ACC-9999", 50);
 

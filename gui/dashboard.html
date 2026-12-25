@@ -8,7 +8,7 @@
 <body>
 <header>
   <h1>Client Dashboard</h1>
-  <a href="login.html" id="logoutLink">Log out</a>
+  <a href="login.html" id="logoutLink" onclick="clearSession()">Log out</a>
 </header>
 <main>
   <div class="card">
@@ -71,9 +71,15 @@
 
 <script src="bank.js"></script>
 <script>
-const bank = createDemoBank();
-const statements = {};          // accountNumber -> list of entries
-let currentAccNo = null;
+// No logged-in client -> back to the login page (nothing else runs)
+const session = getSession();
+if (!session || session.role !== "Client" || !session.clientId) {
+  window.location.replace("login.html");
+  throw new Error("Not logged in");
+}
+
+let bank = loadBank();
+let currentAccNo = session.clientId;
 
 // Which operations each state allows (TA's final rules, docs/TEAM_NOTES.md section 2)
 const ALLOWED = {
@@ -119,6 +125,17 @@ function notify(message, success) {
   $("notification").className = "notification " + (success ? "success" : "failure");
 }
 
+// Each new action starts with an empty notification, so an old message
+// (e.g. "Deposit successful") never stays next to a new validation error
+function clearMessages() {
+  $("notification").textContent = "";
+  $("notification").className = "notification";
+  $("amountError").textContent = "";
+  $("targetError").textContent = "";
+  $("amount").classList.remove("invalid");
+  $("targetAccount").classList.remove("invalid");
+}
+
 // Amount rule: negative, zero or non-numeric -> inline error, no submit
 function readAmount() {
   const raw = $("amount").value.trim();
@@ -143,44 +160,48 @@ function readTarget() {
 
 function record(type, amount) {
   const acc = bank.service.findAccount(currentAccNo);
-  (statements[currentAccNo] = statements[currentAccNo] || []).push({ type, amount, after: acc.getBalance() });
+  (bank.statements[currentAccNo] = bank.statements[currentAccNo] || []).push({ type, amount, after: acc.getBalance() });
 }
 
 $("depositBtn").addEventListener("click", () => {
-  $("targetError").textContent = "";
+  clearMessages();
   const amount = readAmount();
   if (amount === null) return;
   const msg = bank.controller.handleDeposit(currentAccNo, amount);
   const ok = msg === "Deposit successful";
   if (ok) record("Deposit", amount);
+  bank.save();
   notify(msg, ok);
   render();
 });
 
 $("withdrawBtn").addEventListener("click", () => {
-  $("targetError").textContent = "";
+  clearMessages();
   const amount = readAmount();
   if (amount === null) return;
   const msg = bank.controller.handleWithdrawal(currentAccNo, amount);
   const ok = msg === "Withdrawal successful";
   if (ok) record("Withdrawal", amount);
+  bank.save();
   notify(msg, ok);
   render();
 });
 
 $("transferBtn").addEventListener("click", () => {
+  clearMessages();
   const amount = readAmount();
   const target = readTarget();
   if (amount === null || target === null) return;
   const msg = bank.controller.handleTransfer(currentAccNo, target, amount);
   const ok = msg === "Transfer successful";
   if (ok) record("Transfer to " + target, amount);
+  bank.save();
   notify(msg, ok);
   render();
 });
 
 $("statementBtn").addEventListener("click", () => {
-  const list = statements[currentAccNo] || [];
+  const list = bank.statements[currentAccNo] || [];
   $("statementBody").innerHTML = "";
   list.forEach((s, i) => {
     const tr = document.createElement("tr");
@@ -197,16 +218,21 @@ $("statementBtn").addEventListener("click", () => {
 
 $("accountSelect").addEventListener("change", (e) => {
   currentAccNo = e.target.value;
-  $("notification").textContent = "";
-  $("notification").className = "notification";
+  setSession(currentAccNo, "Client");
+  clearMessages();
   $("statementCard").style.display = "none";
   render();
 });
 
-// Start: account from login page, or the first demo account
-let fromLogin = null;
-try { fromLogin = sessionStorage.getItem("clientId"); } catch (err) { /* storage unavailable */ }
-currentAccNo = fromLogin || "ACC-1001";
+// A change saved by another page (e.g. the admin page changing a status) shows here at once
+window.addEventListener("storage", (e) => {
+  if (e.key === "bank.accounts.v1" || e.key === "bank.statements.v1" || e.key === null) {
+    bank = loadBank();
+    render();
+  }
+});
+
+// Start with the logged-in account
 if ([...$("accountSelect").options].some(o => o.value === currentAccNo)) $("accountSelect").value = currentAccNo;
 render();
 </script>

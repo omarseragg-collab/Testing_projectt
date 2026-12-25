@@ -1,7 +1,15 @@
-// bank.js - JavaScript port of the TA's backend (src/main/java/banking/BankingSystemCodePackage.java)
-// The GUI calls ClientController exactly like the Java GUI would, so the messages shown in the
-// notification box are the controller's real messages. Logic is copied 1:1 from the TA's code,
-// INCLUDING its defects (they are reported, not fixed - see docs/TEAM_NOTES.md section 4).
+// bank.js - JavaScript copy of the TA's backend (src/main/java/banking/BankingSystemCodePackage.java)
+// The GUI pages cannot run the TA's Java code in a browser, so Account, AccountService and
+// ClientController are copied here line by line, INCLUDING their defects (reported, not fixed -
+// see docs/TEAM_NOTES.md section 4). The messages in the notification box are therefore the
+// controller's real messages.
+//
+// Shared storage (used by login.html, dashboard.html and admin.html):
+//   localStorage "bank.accounts.v1"   = JSON array of {accountNumber, balance, status, clientName}
+//   localStorage "bank.statements.v1" = JSON object {accountNumber: [{type, amount, after}]}
+//   sessionStorage "bank.session.v1"  = JSON {clientId, role} of the logged-in user
+// Every page calls loadBank() on load and bank.save() after any change, so a status change made
+// on the admin page shows on the dashboard (also live, through the "storage" event).
 
 // Java prints a double like 1000.0 as "1000.0"; JS would print "1000". Keep Java's format.
 function javaDouble(x) {
@@ -36,6 +44,27 @@ class Account {
     this.balance -= amount;
     targetAccount.deposit(amount);
     return true;
+  }
+
+  // Copied from the TA's Account.updateStatus (used by the admin page)
+  updateStatus(trigger) {
+    switch (trigger) {
+      case "Verify":
+        if (this.status === "Unverified") this.status = "Verified";
+        break;
+      case "Violation":
+        if (this.status === "Verified") this.status = "Suspended";
+        break;
+      case "AdminAction":
+        this.status = "Closed";
+        break;
+      case "Appeal":
+        if (this.status === "Suspended") this.status = "Verified";
+        break;
+      default:
+        // No change for invalid triggers
+        break;
+    }
   }
 
   getBalance() { return this.balance; }
@@ -89,13 +118,67 @@ class ClientController {
   }
 }
 
-// Demo data (test fixture): one account per state
-function createDemoBank() {
-  const service = new AccountService();
-  service.addAccount(new Account("ACC-1001", 1500.0, "Verified", "Sara Ahmed"));
-  service.addAccount(new Account("ACC-2002", 250.0, "Verified", "Omar Hassan"));
-  service.addAccount(new Account("ACC-3003", 300.0, "Suspended", "Mona Ali"));
-  service.addAccount(new Account("ACC-4004", 200.0, "Closed", "Youssef Adel"));
-  service.addAccount(new Account("ACC-5005", 100.0, "Unverified", "Nour Samir"));
-  return { service, controller: new ClientController(service) };
+// ---------------- Demo data and shared storage ----------------
+const ACCOUNTS_KEY = "bank.accounts.v1";
+const STATEMENTS_KEY = "bank.statements.v1";
+const SESSION_KEY = "bank.session.v1";
+
+// Test fixture: one account per state
+function demoAccounts() {
+  return [
+    { accountNumber: "ACC-1001", balance: 1500.0, status: "Verified", clientName: "Sara Ahmed" },
+    { accountNumber: "ACC-2002", balance: 250.0, status: "Verified", clientName: "Omar Hassan" },
+    { accountNumber: "ACC-3003", balance: 300.0, status: "Suspended", clientName: "Mona Ali" },
+    { accountNumber: "ACC-4004", balance: 200.0, status: "Closed", clientName: "Youssef Adel" },
+    { accountNumber: "ACC-5005", balance: 100.0, status: "Unverified", clientName: "Nour Samir" }
+  ];
 }
+
+function readJson(storage, key) {
+  try {
+    const raw = storage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    return null; // storage blocked or corrupt -> fall back to defaults
+  }
+}
+
+function writeJson(storage, key, value) {
+  try { storage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage unavailable */ }
+}
+
+// Loads the accounts from localStorage (first visit: the demo accounts) and returns
+// { service, controller, statements, save }. Call save() after every change.
+function loadBank() {
+  const service = new AccountService();
+  const stored = readJson(localStorage, ACCOUNTS_KEY);
+  const rows = Array.isArray(stored) && stored.length ? stored : demoAccounts();
+  rows.forEach(r => service.addAccount(new Account(r.accountNumber, Number(r.balance), r.status, r.clientName)));
+  const statements = readJson(localStorage, STATEMENTS_KEY) || {};
+
+  const bank = {
+    service,
+    controller: new ClientController(service),
+    statements,
+    save() {
+      writeJson(localStorage, ACCOUNTS_KEY, service.accounts.map(a => ({
+        accountNumber: a.getAccountNumber(), balance: a.getBalance(), status: a.getStatus(), clientName: a.clientName
+      })));
+      writeJson(localStorage, STATEMENTS_KEY, statements);
+    }
+  };
+  if (!Array.isArray(stored) || !stored.length) bank.save();
+  return bank;
+}
+
+// Removes saved accounts and statements: the next loadBank() starts from the demo data
+function resetBank() {
+  try {
+    localStorage.removeItem(ACCOUNTS_KEY);
+    localStorage.removeItem(STATEMENTS_KEY);
+  } catch (err) { /* storage unavailable */ }
+}
+
+function getSession() { return readJson(sessionStorage, SESSION_KEY); }
+function setSession(clientId, role) { writeJson(sessionStorage, SESSION_KEY, { clientId, role }); }
+function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch (err) { /* ignore */ } }

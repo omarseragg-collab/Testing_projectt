@@ -1,7 +1,9 @@
 """Automated run of the UI test checklist (Section C) in headless Chrome with Playwright.
 
-Each check: open the page, perform the steps, compare with the expected result,
-save a screenshot to docs/ui-screenshots/<ID>.png and write results to docs/ui-results.json.
+Each check starts from a clean state (saved accounts and the login session are cleared),
+performs the steps like a user would (dashboard checks log in first), compares with the
+expected result, saves a screenshot to docs/ui-screenshots/<ID>.png and writes all results
+to docs/ui-results.json.
 
 Run from the project root:   python gui/ui_checks.py
 (needs: pip install playwright  and Google Chrome installed)
@@ -32,7 +34,14 @@ def check(page, cid, title, steps, expected, actual, passed):
     print(f"{cid} {'PASS' if passed else 'FAIL'}  {title}  | actual: {actual}")
 
 
+def fresh(page):
+    """Clear saved accounts, statements and the login session before a check."""
+    page.goto(url("login.html"))
+    page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
+
+
 def login(page, cid="", pw="", role=None):
+    fresh(page)
     page.goto(url("login.html"))
     page.fill("#clientId", cid)
     page.fill("#password", pw)
@@ -48,8 +57,9 @@ def text(page, sel):
 
 
 def dashboard(page, acc="ACC-1001"):
-    page.goto(url("dashboard.html"))
-    page.select_option("#accountSelect", acc)
+    """Log in as the client of `acc` and wait for the dashboard."""
+    login(page, acc, "abcd", "Client")
+    page.wait_for_url("**/dashboard.html")
 
 
 def buttons(page):
@@ -65,9 +75,11 @@ def do(page, button, amount="", target=None):
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME) if CHROME else p.chromium.launch(channel="chrome")
-    page = browser.new_page(viewport={"width": 1000, "height": 760})
+    context = browser.new_context(viewport={"width": 1000, "height": 760})
+    page = context.new_page()
 
     # ---------------- Login page ----------------
+    fresh(page)
     page.goto(url("login.html"))
     ok = all(page.is_visible(s) for s in ["#clientId", "#password", "#roleClient", "#roleAdmin", "#loginBtn"])
     check(page, "UI01", "Login page renders all fields", "Open login.html",
@@ -231,6 +243,88 @@ with sync_playwright() as p:
     a = "Statement opened" if page.is_visible("#statementCard") else "Statement did not open"
     check(page, "UI31", "Closed account can still view statement", "View as ACC-4004 (Closed), View Statement",
           "Statement opens (Closed = view only)", a, page.is_visible("#statementCard"))
+
+    # ---------------- Added after review (Omar's list) ----------------
+    login(page, "ACC-9999", "abcd", "Client")
+    page.wait_for_timeout(300)
+    err = text(page, "#clientIdError")
+    on_login = page.url.endswith("login.html")
+    a = f"Error '{err}', still on login page: {on_login}"
+    check(page, "UI32", "Login with a non-existing account", "Client ID = ACC-9999, Password = abcd, Role = Client, click Login",
+          "Error 'No account found with this Client ID.', dashboard does not open", a,
+          err == "No account found with this Client ID." and on_login)
+
+    fresh(page)
+    page.goto(url("dashboard.html"))
+    page.wait_for_url("**/login.html")
+    a = "Redirected to " + page.url.rsplit("/", 1)[-1]
+    check(page, "UI33", "Open the dashboard without logging in", "Clear session, open dashboard.html directly",
+          "Sent back to login.html; no account data shown", a, page.url.endswith("login.html"))
+
+    dashboard(page, "ACC-1001")
+    do(page, "deposit", "100")
+    first = text(page, "#notification")
+    do(page, "deposit", "-5")
+    err = text(page, "#amountError")
+    note = text(page, "#notification")
+    a = f"1st: '{first}'; then inline error '{err}', notification '{note}'"
+    check(page, "UI34", "Old message cleared on a new invalid amount", "ACC-1001: deposit 100, then Amount = -5, Deposit",
+          "Inline error shown and the old 'Deposit successful' is gone", a,
+          first == "Deposit successful" and err == "Amount must be greater than 0." and note == "")
+
+    dashboard(page, "ACC-1001")
+    do(page, "deposit", "100")
+    page.reload()
+    bal = page.input_value("#balance")
+    a = f"Balance after reload {bal}"
+    check(page, "UI35", "Balance is kept after reloading", "ACC-1001: deposit 100, reload the page",
+          "Balance still $1,600.00 (saved in localStorage)", a, bal == "$1,600.00")
+
+    # An admin action in another tab (same steps as admin.html: updateStatus + save)
+    dashboard(page, "ACC-1001")
+    admin = page.context.new_page()
+    admin.goto(url("login.html"))
+    admin.evaluate("""() => { const b = loadBank(); b.service.findAccount('ACC-1001').updateStatus('Violation'); b.save(); }""")
+    admin.close()
+    page.wait_for_timeout(400)
+    label = text(page, "#statusLabel")
+    btns = buttons(page)
+    a = f"Label '{label}'; Withdraw enabled: {btns['withdraw']}; Transfer enabled: {btns['transfer']}"
+    check(page, "UI36", "Status change from the admin side shows on the dashboard",
+          "Dashboard open for ACC-1001; in a second tab apply 'Violation' to ACC-1001 and save",
+          "Without reloading: label 'Suspended', Withdraw and Transfer disabled", a,
+          label == "Suspended" and not btns["withdraw"] and not btns["transfer"])
+
+    # Re-enable a disabled button (as a user could with the browser's developer tools) and click it
+    forced = [
+        ("UI37", "ACC-3003", "Suspended", "withdraw", "$300.00"),
+        ("UI38", "ACC-3003", "Suspended", "transfer", "$300.00"),
+        ("UI39", "ACC-4004", "Closed", "deposit", "$200.00"),
+        ("UI40", "ACC-4004", "Closed", "withdraw", "$200.00"),
+        ("UI41", "ACC-4004", "Closed", "transfer", "$200.00"),
+        ("UI42", "ACC-5005", "Unverified", "deposit", "$100.00"),
+        ("UI43", "ACC-5005", "Unverified", "withdraw", "$100.00"),
+        ("UI44", "ACC-5005", "Unverified", "transfer", "$100.00"),
+    ]
+    for cid, acc, status, op, start in forced:
+        dashboard(page, acc)
+        page.evaluate(f"() => {{ document.getElementById('{op}Btn').disabled = false; }}")
+        do(page, op, "50", "ACC-2002" if op == "transfer" else None)
+        note = text(page, "#notification")
+        bal = page.input_value("#balance")
+        a = f"'{note}', balance {bal}"
+        check(page, cid, f"{status}: re-enabled {op.capitalize()} button clicked",
+              f"{acc} ({status}), remove 'disabled' from {op.capitalize()} in DevTools, Amount = 50"
+              + (", Target = ACC-2002" if op == "transfer" else "") + ", click it",
+              f"Rejected by the backend: failure message, balance stays {start}", a,
+              "failed" in note and bal == start)
+
+    dashboard(page, "ACC-1001")
+    do(page, "transfer", "100", "ACC-1001")
+    note = text(page, "#notification")
+    a = f"'{note}', balance {page.input_value('#balance')}"
+    check(page, "UI45", "Transfer to the same account", "ACC-1001, Amount = 100, Target = ACC-1001, Transfer",
+          "Transfer rejected (target must be a different account)", a, note.startswith("Transfer failed"))
 
     browser.close()
 

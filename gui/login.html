@@ -34,7 +34,10 @@
   </div>
 </main>
 
+<script src="bank.js"></script>
 <script>
+const bank = loadBank();
+
 // Field rules from the TA (docs/TEAM_NOTES.md section 2)
 function validateClientId(value) {
   if (value.trim() === "") return "Client ID cannot be blank.";
@@ -80,12 +83,21 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
   }
 
   if (role === "Administrator") {
+    setSession(clientId, "Administrator");
     msg.className = "notification success";
     msg.innerHTML = 'Administrator login successful. Open the <a href="admin.html">admin page</a>.';
     return;
   }
 
-  try { sessionStorage.setItem("clientId", clientId); } catch (err) { /* storage unavailable */ }
+  // A client can only log in to an account that exists
+  if (bank.service.findAccount(clientId) == null) {
+    showError("clientId", "clientIdError", "No account found with this Client ID.");
+    msg.className = "notification failure";
+    msg.textContent = "Login failed: account not found.";
+    return;
+  }
+
+  setSession(clientId, "Client");
   window.location.href = "dashboard.html";
 });
 </script>

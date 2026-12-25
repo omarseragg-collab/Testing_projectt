@@ -102,19 +102,22 @@ class BlackBoxTest {
         assertEquals(expected ? amount : 0, target.getBalance(), DELTA, id);
     }
 
-    @ParameterizedTest(name = "{0}: source balance 300, transfer({1}) -> {2}")
+    @ParameterizedTest(name = "{0}: source balance 300, transfer({1}) -> {2}, balances {3} / {4}")
     @CsvSource({
-            "BB28, 300,    true",     // BVA: amount == balance
-            "BB29, 300.01, false"     // BVA: just above balance (below limit)
+            "BB28, 300,    true,  0,   300",   // BVA: amount == balance
+            "BB29, 300.01, false, 300, 0"      // BVA: just above balance (below limit)
     })
-    void transfer_balanceBoundaries(String id, double amount, boolean expected) {
+    void transfer_balanceBoundaries(String id, double amount, boolean expected,
+                                    double expectedSource, double expectedTarget) {
         Account source = new Account("ACC-1001", 300, "Verified");
         Account target = new Account("ACC-2002", 0, "Verified");
 
         assertEquals(expected, source.transfer(target, amount, LIMIT), id);
+        assertEquals(expectedSource, source.getBalance(), DELTA, id + " source balance");
+        assertEquals(expectedTarget, target.getBalance(), DELTA, id + " target balance");
     }
 
-    @ParameterizedTest(name = "{0}: source {1}, target {2}, transfer(100) -> {3}")
+    @ParameterizedTest(name = "{0}: source {1}, target {2}, transfer(100) -> {3}, balances checked")
     @CsvSource({
             "BB30, Verified,   Verified,   true",
             "BB31, Suspended,  Verified,   false",  // Transfer disabled in Suspended
@@ -129,6 +132,9 @@ class BlackBoxTest {
         Account target = new Account("ACC-2002", 0, targetStatus);
 
         assertEquals(expected, source.transfer(target, 100, LIMIT), id);
+        // success moves exactly 100; a rejected transfer must not move any money
+        assertEquals(expected ? 400 : 500, source.getBalance(), DELTA, id + " source balance");
+        assertEquals(expected ? 100 : 0, target.getBalance(), DELTA, id + " target balance");
     }
 
     @Test
@@ -138,6 +144,16 @@ class BlackBoxTest {
 
         assertFalse(source.transfer(null, 100, LIMIT));
         assertEquals(500, source.getBalance(), DELTA);
+    }
+
+    @Test
+    @DisplayName("BB39: transfer to the same account -> rejected, balance unchanged")
+    // Expected to FAIL: TA's code accepts a transfer from an account to itself (DEF-10, proposed)
+    void transfer_toSameAccount() {
+        Account account = new Account("ACC-1001", 500, "Verified");
+
+        assertFalse(account.transfer(account, 100, LIMIT), "source and target are the same account");
+        assertEquals(500, account.getBalance(), DELTA);
     }
 
     @Test
