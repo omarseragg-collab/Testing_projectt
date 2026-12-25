@@ -18,4 +18,10 @@ class CreditScoreCheckTest {
     void tdd01_verifiedLowAmount_approved() {
         assertTrue(check.isApproved(700, 400, "Verified"));
     }
+
+    @ParameterizedTest(name = "TDD02: {0}, score 700, amount 400 -> rejected")
+    @ValueSource(strings = {"Closed", "Suspended", "Unverified"})
+    void tdd02_notVerified_rejected(String status) {
+        assertFalse(check.isApproved(700, 400, status));
+    }
 }
