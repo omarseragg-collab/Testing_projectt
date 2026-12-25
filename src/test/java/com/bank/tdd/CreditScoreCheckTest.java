@@ -58,4 +58,13 @@ class CreditScoreCheckTest {
         assertEquals("Transaction denied: Credit score below 600 threshold for high-value requests.",
                 check.getMessage());
     }
+
+    @Test
+    @DisplayName("TDD07: old denial message is cleared by the next request")
+    void tdd07_messageCleared() {
+        check.isApproved(599, 500.01, "Verified");
+        check.isApproved(700, 400, "Verified");
+
+        assertEquals("", check.getMessage());
+    }
 }
