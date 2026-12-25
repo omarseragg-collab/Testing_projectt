@@ -10,6 +10,9 @@ public class CreditScoreCheck {
             throw new IllegalArgumentException(
                     "Invalid credit score. Score must be between 300 and 850.");
         }
+        if (amount > 500 && creditScore < 600) {
+            return false;
+        }
         return true;
     }
 }
