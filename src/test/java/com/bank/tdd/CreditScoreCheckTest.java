@@ -39,4 +39,14 @@ class CreditScoreCheckTest {
     void tdd04_scoreOnRangeEdge_approved(int score) {
         assertTrue(check.isApproved(score, 400, "Verified"));
     }
+
+    @ParameterizedTest(name = "TDD05: score {0}, amount {1} -> {2}")
+    @CsvSource({
+            "599, 500.01, false",   // high value, just below 600
+            "600, 500.01, true",    // high value, exactly 600
+            "599, 500,    true"     // exactly 500 is not high value
+    })
+    void tdd05_highValueNeeds600(int score, double amount, boolean expected) {
+        assertEquals(expected, check.isApproved(score, amount, "Verified"));
+    }
 }
