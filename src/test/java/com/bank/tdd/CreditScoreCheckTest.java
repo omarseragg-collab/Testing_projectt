@@ -67,4 +67,10 @@ class CreditScoreCheckTest {
 
         assertEquals("", check.getMessage());
     }
+
+    @ParameterizedTest(name = "TDD08: {0} with invalid score 200 -> rejected, no exception")
+    @ValueSource(strings = {"Closed", "Suspended"})
+    void tdd08_statusCheckedBeforeScore(String status) {
+        assertFalse(check.isApproved(200, 400, status));
+    }
 }
