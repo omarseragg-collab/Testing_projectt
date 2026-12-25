@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bank - Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Admin Page</h1>
+  <a href="login.html" id="logoutLink">Log out</a>
+</header>
+<main>
+  <div class="card">
+    <h2>Accounts</h2>
+    <table>
+      <thead><tr><th>Account</th><th>Client</th><th>Balance</th><th>Status</th></tr></thead>
+      <tbody id="accountsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Change account status</h2>
+    <label for="accountSelect">Account</label>
+    <select id="accountSelect"></select>
+    <p>Current status: <span id="statusLabel" class="status">-</span></p>
+
+    <button id="verifyBtn">Verify</button>
+    <button id="rejectBtn">Reject</button>
+    <button id="violationBtn">Report Violation</button>
+    <button id="appealBtn">Accept Appeal</button>
+    <button id="closeBtn">Close Account</button>
+    <p class="hint">Only the actions allowed in the current status are enabled. Closed is final.</p>
+
+    <label>Notification</label>
+    <div class="notification" id="notification"></div>
+  </div>
+
+  <div class="card">
+    <label>Test fixture: demo data</label>
+    <button id="resetBtn">Reset demo accounts</button>
+    <p class="hint">Only for testing: restores the 5 demo accounts and clears all statements.</p>
+  </div>
+</main>
+
+<script src="bank.js"></script>
+<script>
+const session = getSession();
+if (!session || session.role !== "Administrator") {
+  window.location.replace("login.html");
+  throw new Error("Not logged in");
+}
+
+const ACTIONS = {
+  verifyBtn:    { trigger: "Verify",      from: ["Unverified"] },
+  rejectBtn:    { trigger: "AdminAction", from: ["Unverified"] },
+  violationBtn: { trigger: "Violation",   from: ["Verified"] },
+  appealBtn:    { trigger: "Appeal",      from: ["Suspended"] },
+  closeBtn:     { trigger: "AdminAction", from: ["Verified", "Suspended"] }
+};
+
+const $ = (id) => document.getElementById(id);
+let bank = loadBank();
+let selected = bank.service.accounts[0].getAccountNumber();
+
+function money(x) {
+  return x.toLocaleString("en-US", { style: "currency", currency: "USD" });
+}
+
+function statusBadge(status) {
+  const badge = document.createElement("span");
+  badge.className = "status " + status;
+  badge.textContent = status;
+  return badge;
+}
+
+function notify(message, success) {
+  $("notification").textContent = message;
+  $("notification").className = "notification " + (success ? "success" : "failure");
+}
+
+function clearNotification() {
+  $("notification").textContent = "";
+  $("notification").className = "notification";
+}
+
+function render() {
+  const accounts = bank.service.accounts;
+  if (bank.service.findAccount(selected) == null) selected = accounts[0].getAccountNumber();
+
+  $("accountsBody").replaceChildren(...accounts.map(acc => {
+    const row = document.createElement("tr");
+    [acc.getAccountNumber(), acc.clientName, money(acc.getBalance()), statusBadge(acc.getStatus())].forEach(value => {
+      const cell = document.createElement("td");
+      cell.append(value);
+      row.append(cell);
+    });
+    return row;
+  }));
+
+  $("accountSelect").replaceChildren(...accounts.map(acc =>
+    new Option(acc.getAccountNumber() + " - " + acc.clientName, acc.getAccountNumber())));
+  $("accountSelect").value = selected;
+
+  const status = bank.service.findAccount(selected).getStatus();
+  $("statusLabel").textContent = status;
+  $("statusLabel").className = "status " + status;
+  Object.entries(ACTIONS).forEach(([id, action]) => {
+    $(id).disabled = !action.from.includes(status);
+  });
+}
+
+function runAction(action) {
+  bank = loadBank();
+  const acc = bank.service.findAccount(selected);
+  const before = acc ? acc.getStatus() : "Unknown";
+  if (!action.from.includes(before)) {
+    render();
+    notify("Action not allowed: account is " + before, false);
+    return;
+  }
+  acc.updateStatus(action.trigger);
+  bank.save();
+  render();
+  notify(selected + ": " + before + " -> " + acc.getStatus(), true);
+}
+
+Object.entries(ACTIONS).forEach(([id, action]) => {
+  $(id).addEventListener("click", () => runAction(action));
+});
+
+$("accountSelect").addEventListener("change", () => {
+  selected = $("accountSelect").value;
+  clearNotification();
+  render();
+});
+
+$("resetBtn").addEventListener("click", () => {
+  resetBank();
+  bank = loadBank();
+  render();
+  notify("Demo accounts restored", true);
+});
+
+$("logoutLink").addEventListener("click", clearSession);
+
+window.addEventListener("storage", () => {
+  bank = loadBank();
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
