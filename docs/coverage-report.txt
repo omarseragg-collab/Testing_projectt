@@ -6,13 +6,12 @@ Class.method                                                     Lines  Branches
 com.bank.model.AccountState                                        5/5         -
   <clinit>                                                         5/5         -
 
-com.bank.model.Account                                           15/45      7/36
+com.bank.model.Account                                           15/44      7/32
   <init>                                                           5/6       1/2
   deposit                                                          0/3       0/4
   withdraw                                                         4/4       4/6
   transfer                                                         0/8      0/16
   startNewDay                                                      0/2         -
-  canReceive                                                       0/1       0/4
   verify                                                           3/3         -
   reject                                                           0/3         -
   reportViolation                                                  0/3         -
@@ -61,4 +60,4 @@ banking.ClientController                                         20/20     10/10
   handleWithdrawal                                                 4/4       2/2
   handleTransfer                                                   8/8       6/6
 
-TOTAL                                                          122/155    94/123
+TOTAL                                                          122/154    94/119

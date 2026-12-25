@@ -119,7 +119,7 @@ Loop tests, starting balance 10000:
 ## 6. Coverage
 Coverage of every method is in [coverage-report.txt](coverage-report.txt) (full test suite). The screenshots show the results of the white-box tests:
 
-![test results](screenshots/whitebox-test-results.png)
+![test run](test-runs/white-box.png)
 ![Account coverage](screenshots/whitebox-coverage-account.png)
 ![TransactionProcessor coverage](screenshots/whitebox-coverage-transactionprocessor.png)
 ![AccountService coverage](screenshots/whitebox-coverage-accountservice.png)

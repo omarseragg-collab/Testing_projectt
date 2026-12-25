@@ -38,3 +38,7 @@ The pages run in a browser and cannot call the Java classes directly, so `gui/ba
 | IT17 | withdraw 50 | account does not exist | withdrawal failed, no balance changed | as expected | Pass |
 
 IT12 passes, but the message says "Invalid amount or account closed" when the real reason is that the account does not exist (DEF-09).
+
+## Test run
+
+![integration run](test-runs/integration.png)

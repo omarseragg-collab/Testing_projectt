@@ -36,11 +36,54 @@ Our choices where the spec is not clear:
 
 15 test runs in total (some rows run once per value).
 
-## 4. Stub
+## 4. Stub and full implementation
 The first version only compiled, so the first test could run and fail:
 ```java
 public boolean isApproved(int creditScore, double amount, String accountStatus) {
     return false;
+}
+```
+
+The full implementation after the last cycle and the refactor:
+```java
+package com.bank.service;
+
+// Client Credit Score Check for high-value withdrawals, transfers and loans
+public class CreditScoreCheck {
+
+    private static final int MIN_SCORE = 300;
+    private static final int MAX_SCORE = 850;
+    private static final int HIGH_VALUE_MIN_SCORE = 600;
+    private static final double HIGH_VALUE_LIMIT = 500;
+
+    private String message = "";
+
+    public boolean isApproved(int creditScore, double amount, String accountStatus) {
+        message = "";
+
+        // status first: a closed or suspended account is rejected whatever the score is
+        if (!"Verified".equals(accountStatus)) {
+            return false;
+        }
+        validateScore(creditScore);
+
+        if (amount > HIGH_VALUE_LIMIT && creditScore < HIGH_VALUE_MIN_SCORE) {
+            message = "Transaction denied: Credit score below 600 threshold for high-value requests.";
+            return false;
+        }
+        return true;
+    }
+
+    // reason of the last denial, empty if there is none
+    public String getMessage() {
+        return message;
+    }
+
+    private void validateScore(int creditScore) {
+        if (creditScore < MIN_SCORE || creditScore > MAX_SCORE) {
+            throw new IllegalArgumentException("Invalid credit score. Score must be between 300 and 850.");
+        }
+    }
 }
 ```
 
@@ -59,6 +102,14 @@ Every step is a separate commit ("TDD red", "TDD green", "TDD refactor").
 TDD04, two of the TDD05 cases and TDD08 passed the first time. They were added to protect the boundaries and the order of the checks.
 
 **Refactor:** the numbers became constants and the range check moved to `validateScore`. All 15 tests stayed green.
+
+The output of every step, cycles 1 to 3:
+
+![cycles 1 to 3](test-runs/tdd-cycles-1-3.png)
+
+Cycles 4 to 6 and the refactor:
+
+![cycles 4 to 6](test-runs/tdd-cycles-4-6.png)
 
 ## 6. What we learned
 - Writing the test first forced us to settle unclear rules before coding, such as a Closed account with an invalid score.

@@ -46,6 +46,10 @@ MT tests are in `MutationAccountTest`, SO tests in `StateOperationTest`, D and W
 | M7 | withdraw 100, Verified, 100 | true, 0 | false, 100 | MT3 | Killed |
 | M8 | withdraw 50, Verified, 100 | true, 50 | true, 150 | SO05 | Killed |
 
+The run of every mutant, with the tests that failed (the 4 skipped tests are the `@Disabled` ones):
+
+![mutation run](test-runs/mutation.png)
+
 ## 4. Mutation score
 Total mutants: 8. Killed: 8. Survived: 0. Equivalent: 0.
 
