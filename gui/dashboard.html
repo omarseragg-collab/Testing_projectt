@@ -84,7 +84,7 @@ let currentAccNo = session.clientId;
 // Which operations each state allows (TA's final rules, docs/TEAM_NOTES.md section 2)
 const ALLOWED = {
   Verified:   { deposit: true,  withdraw: true,  transfer: true  },
-  Suspended:  { deposit: true,  withdraw: false, transfer: false },
+  Suspended:  { deposit: false, withdraw: false, transfer: false },
   Closed:     { deposit: false, withdraw: false, transfer: false },
   Unverified: { deposit: false, withdraw: false, transfer: false }
 };

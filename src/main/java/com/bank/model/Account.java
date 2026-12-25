@@ -15,7 +15,7 @@ package com.bank.model;
  * Operations (return false and change nothing when rejected):
  *   UNVERIFIED: nothing allowed
  *   VERIFIED:   deposit, withdraw, transfer
- *   SUSPENDED:  deposit only (dashboard spec disables only Withdraw and Transfer)
+ *   SUSPENDED:  nothing allowed (view only)
  *   CLOSED:     nothing allowed
  *   Transfers: amount > 0, <= balance, <= $1,000 per transaction and <= $1,000 per day in total.
  */
@@ -39,7 +39,7 @@ public class Account {
     // ---------- Operations ----------
 
     public boolean deposit(double amount) {
-        if (!canReceive() || amount <= 0) return false;
+        if (state != AccountState.VERIFIED || amount <= 0) return false;
         balance += amount;
         return true;
     }
@@ -54,7 +54,7 @@ public class Account {
     /** Moves money to target. All checks happen before any balance changes. */
     public boolean transfer(Account target, double amount) {
         if (target == null || target == this) return false;
-        if (state != AccountState.VERIFIED || !target.canReceive()) return false;
+        if (state != AccountState.VERIFIED || target.state != AccountState.VERIFIED) return false;
         if (amount <= 0 || amount > balance) return false;
         if (amount > TRANSFER_LIMIT || transferredToday + amount > TRANSFER_LIMIT) return false;
         balance -= amount;
@@ -66,10 +66,6 @@ public class Account {
     /** Resets the daily transfer total (called once per day). */
     public void startNewDay() {
         transferredToday = 0;
-    }
-
-    private boolean canReceive() {
-        return state == AccountState.VERIFIED || state == AccountState.SUSPENDED;
     }
 
     // ---------- State transitions (events) ----------

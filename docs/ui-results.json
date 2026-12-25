@@ -107,8 +107,8 @@
     "id": "UI14",
     "title": "Suspended account: status label and buttons",
     "steps": "View as ACC-3003",
-    "expected": "Label 'Suspended'; enabled: deposit, statement",
-    "actual": "Label 'Suspended'; enabled: deposit, statement",
+    "expected": "Label 'Suspended'; enabled: statement",
+    "actual": "Label 'Suspended'; enabled: statement",
     "result": "Pass"
   },
   {
@@ -283,8 +283,8 @@
     "id": "UI36",
     "title": "Status change from the admin side shows on the dashboard",
     "steps": "Dashboard open for ACC-1001; in a second tab apply 'Violation' to ACC-1001 and save",
-    "expected": "Without reloading: label 'Suspended', Withdraw and Transfer disabled",
-    "actual": "Label 'Suspended'; Withdraw enabled: False; Transfer enabled: False",
+    "expected": "Without reloading: label 'Suspended', Deposit, Withdraw and Transfer disabled",
+    "actual": "Label 'Suspended'; Deposit enabled: False; Withdraw enabled: False; Transfer enabled: False",
     "result": "Pass"
   },
   {
@@ -411,8 +411,8 @@
     "id": "UI52",
     "title": "Suspend locks the client's dashboard at once",
     "steps": "Dashboard open for ACC-1001; in a second tab the admin clicks Suspend on that row",
-    "expected": "Table shows Suspended; dashboard shows Suspended with Withdraw and Transfer disabled",
-    "actual": "Table 'Suspended'; dashboard 'Suspended', Withdraw enabled: False, Transfer enabled: False",
+    "expected": "Table shows Suspended; dashboard shows Suspended with Deposit, Withdraw and Transfer disabled",
+    "actual": "Table 'Suspended'; dashboard 'Suspended', Deposit enabled: False, Withdraw enabled: False, Transfer enabled: False",
     "result": "Pass"
   },
   {
@@ -446,5 +446,21 @@
     "expected": "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True",
     "actual": "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True",
     "result": "Pass"
+  },
+  {
+    "id": "UI57",
+    "title": "Suspended: re-enabled Deposit button clicked",
+    "steps": "ACC-3003 (Suspended), remove 'disabled' from Deposit in DevTools, Amount = 50, click it",
+    "expected": "Rejected by the backend: failure message, balance stays $300.00",
+    "actual": "'Deposit successful', balance $350.00",
+    "result": "Fail"
+  },
+  {
+    "id": "UI58",
+    "title": "Transfer to a Suspended account",
+    "steps": "ACC-1001, Amount = 100, Target = ACC-3003, Transfer",
+    "expected": "Transfer rejected (Suspended accounts are view-only)",
+    "actual": "'Transfer successful'",
+    "result": "Fail"
   }
 ]

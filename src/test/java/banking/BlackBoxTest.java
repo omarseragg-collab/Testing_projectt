@@ -35,7 +35,7 @@ class BlackBoxTest {
     @ParameterizedTest(name = "{0}: status {1}, deposit(50) -> {2}")
     @CsvSource({
             "BB06, Verified,   true",
-            "BB07, Suspended,  true",   // team choice: deposit allowed in Suspended (TEAM_NOTES 3.1)
+            "BB07, Suspended,  false",  // spec: Suspended is view-only -> expected to FAIL (DEF-13)
             "BB08, Closed,     false",
             "BB09, Unverified, false"   // spec: no deposits in Unverified -> expected to FAIL (DEF-01)
     })
@@ -123,7 +123,7 @@ class BlackBoxTest {
             "BB31, Suspended,  Verified,   false",  // Transfer disabled in Suspended
             "BB32, Closed,     Verified,   false",
             "BB33, Verified,   Closed,     false",  // cannot send to a Closed account
-            "BB34, Verified,   Suspended,  true",   // Suspended can still receive deposits (team choice)
+            "BB34, Verified,   Suspended,  false",  // spec: Suspended is view-only -> expected to FAIL (DEF-06)
             "BB35, Verified,   Unverified, false",  // spec: Unverified gets no deposits -> expected to FAIL (DEF-06)
             "BB36, Unverified, Verified,   false"   // spec: Unverified can't transfer -> expected to FAIL (DEF-01)
     })

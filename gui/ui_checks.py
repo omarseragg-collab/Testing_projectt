@@ -135,7 +135,7 @@ with sync_playwright() as p:
     # ---------------- Dashboard: state-dependent display ----------------
     state_cases = [
         ("UI13", "ACC-1001", "Verified", {"deposit": True, "withdraw": True, "transfer": True, "statement": True}),
-        ("UI14", "ACC-3003", "Suspended", {"deposit": True, "withdraw": False, "transfer": False, "statement": True}),
+        ("UI14", "ACC-3003", "Suspended", {"deposit": False, "withdraw": False, "transfer": False, "statement": True}),
         ("UI15", "ACC-4004", "Closed", {"deposit": False, "withdraw": False, "transfer": False, "statement": True}),
         ("UI16", "ACC-5005", "Unverified", {"deposit": False, "withdraw": False, "transfer": False, "statement": True}),
     ]
@@ -289,11 +289,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     label = text(page, "#statusLabel")
     btns = buttons(page)
-    a = f"Label '{label}'; Withdraw enabled: {btns['withdraw']}; Transfer enabled: {btns['transfer']}"
+    a = f"Label '{label}'; Deposit enabled: {btns['deposit']}; Withdraw enabled: {btns['withdraw']}; Transfer enabled: {btns['transfer']}"
     check(page, "UI36", "Status change from the admin side shows on the dashboard",
           "Dashboard open for ACC-1001; in a second tab apply 'Violation' to ACC-1001 and save",
-          "Without reloading: label 'Suspended', Withdraw and Transfer disabled", a,
-          label == "Suspended" and not btns["withdraw"] and not btns["transfer"])
+          "Without reloading: label 'Suspended', Deposit, Withdraw and Transfer disabled", a,
+          label == "Suspended" and not btns["deposit"] and not btns["withdraw"] and not btns["transfer"])
 
     # Re-enable a disabled button (as a user could with the browser's developer tools) and click it
     forced = [
@@ -375,12 +375,13 @@ with sync_playwright() as p:
     row = row_status(admin, "ACC-1001")
     page.wait_for_timeout(400)
     btns = buttons(page)
-    a = (f"Table '{row}'; dashboard '{text(page, '#statusLabel')}', Withdraw enabled: {btns['withdraw']}, "
+    a = (f"Table '{row}'; dashboard '{text(page, '#statusLabel')}', Deposit enabled: {btns['deposit']}, Withdraw enabled: {btns['withdraw']}, "
          f"Transfer enabled: {btns['transfer']}")
     check(admin, "UI52", "Suspend locks the client's dashboard at once",
           "Dashboard open for ACC-1001; in a second tab the admin clicks Suspend on that row",
-          "Table shows Suspended; dashboard shows Suspended with Withdraw and Transfer disabled", a,
-          row == "Suspended" and text(page, "#statusLabel") == "Suspended" and not btns["withdraw"] and not btns["transfer"])
+          "Table shows Suspended; dashboard shows Suspended with Deposit, Withdraw and Transfer disabled", a,
+          row == "Suspended" and text(page, "#statusLabel") == "Suspended" and not btns["deposit"]
+          and not btns["withdraw"] and not btns["transfer"])
     admin.close()
 
     admin_login(page)
@@ -413,6 +414,23 @@ with sync_playwright() as p:
           "ACC-4004 (Closed), remove 'disabled' from Appeal in DevTools, click it",
           "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True", a,
           a == "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True")
+
+    # ---------------- Suspended is view-only: no money in ----------------
+    dashboard(page, "ACC-3003")
+    page.evaluate("() => { document.getElementById('depositBtn').disabled = false; }")
+    do(page, "deposit", "50", None)
+    note = text(page, "#notification")
+    bal = page.input_value("#balance")
+    check(page, "UI57", "Suspended: re-enabled Deposit button clicked",
+          "ACC-3003 (Suspended), remove 'disabled' from Deposit in DevTools, Amount = 50, click it",
+          "Rejected by the backend: failure message, balance stays $300.00", f"'{note}', balance {bal}",
+          "failed" in note and bal == "$300.00")
+
+    dashboard(page, "ACC-1001")
+    do(page, "transfer", "100", "ACC-3003")
+    note = text(page, "#notification")
+    check(page, "UI58", "Transfer to a Suspended account", "ACC-1001, Amount = 100, Target = ACC-3003, Transfer",
+          "Transfer rejected (Suspended accounts are view-only)", f"'{note}'", note.startswith("Transfer failed"))
 
     browser.close()
 

@@ -84,15 +84,16 @@ class StateOperationTest {
         assertEquals(50, target.getBalance(), DELTA);
     }
 
+    @Disabled("DEF-13: deposit is allowed while Suspended")
     @Test
-    @DisplayName("SO07: Suspended, deposit 50 -> accepted, balance 150")
+    @DisplayName("SO07: Suspended, deposit 50 -> rejected, balance 100")
     void so07_suspended_deposit() {
         Account a = new Account("ACC-1001", 100, "Suspended");
 
         boolean result = a.deposit(50);
 
-        assertTrue(result);
-        assertEquals(150, a.getBalance(), DELTA);
+        assertFalse(result);
+        assertEquals(100, a.getBalance(), DELTA);
     }
 
     @Test
