@@ -5,6 +5,7 @@ public class CreditScoreCheck {
     private String message = "";
 
     public boolean isApproved(int creditScore, double amount, String accountStatus) {
+        message = "";
         if (!"Verified".equals(accountStatus)) {
             return false;
         }
