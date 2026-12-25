@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 // Part 1 (IT01-IT08): ClientController with a MOCKED AccountService / Account (Mockito).
 //                     Tests the controller alone: does it call the right service method
 //                     with the right arguments, and map true/false to the right message?
-// Part 2 (IT09-IT16): Real objects, no mocks. Tests the whole chain working together.
+// Part 2 (IT09-IT17): Real objects, no mocks. Tests the whole chain working together.
 //
 // IT07 is EXPECTED TO FAIL: the TA's controller prints "($1000.0)" instead of "($1,000.00)" (DEF-05).
 class IntegrationTest {
@@ -233,6 +233,15 @@ class IntegrationTest {
         @DisplayName("IT16: transfer to unknown account -> 'Account not found', balance unchanged")
         void it16_transferUnknownTarget() {
             assertEquals("Transfer failed: Account not found", controller.handleTransfer("ACC-1001", "ACC-9999", 100));
+            assertEquals(1000, verified.getBalance(), DELTA);
+        }
+
+        @Test
+        @DisplayName("IT17: withdraw from unknown account ACC-9999 -> failure, no account changed")
+        void it17_unknownAccountWithdraw() {
+            String msg = controller.handleWithdrawal("ACC-9999", 50);
+
+            assertTrue(msg.startsWith("Withdrawal failed"));
             assertEquals(1000, verified.getBalance(), DELTA);
         }
     }
