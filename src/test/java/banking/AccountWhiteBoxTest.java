@@ -100,4 +100,16 @@ class AccountWhiteBoxTest {
         assertTrue(result);
         assertEquals(30, a.getBalance(), DELTA);
     }
+
+    @Test
+    @DisplayName("W5: Verified account, withdraw -5 -> rejected, balance 100")
+        // start -> Closed?(F) -> Suspended?(F) -> amount<=0?(T)-> return false -> exit
+    void w5_Withdraw_rejected() {
+        Account a = new Account("ACC-1001", 100, "Verified");
+
+        boolean result = a.withdraw(-5);
+
+        assertFalse(result);
+        assertEquals(100, a.getBalance(), DELTA);
+    }
 }
