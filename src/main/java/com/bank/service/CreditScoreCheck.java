@@ -15,4 +15,8 @@ public class CreditScoreCheck {
         }
         return true;
     }
+
+    public String getMessage() {
+        return "";
+    }
 }

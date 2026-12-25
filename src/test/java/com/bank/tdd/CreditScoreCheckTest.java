@@ -49,4 +49,13 @@ class CreditScoreCheckTest {
     void tdd05_highValueNeeds600(int score, double amount, boolean expected) {
         assertEquals(expected, check.isApproved(score, amount, "Verified"));
     }
+
+    @Test
+    @DisplayName("TDD06: low score on high value -> denial message")
+    void tdd06_lowScore_message() {
+        check.isApproved(599, 500.01, "Verified");
+
+        assertEquals("Transaction denied: Credit score below 600 threshold for high-value requests.",
+                check.getMessage());
+    }
 }
