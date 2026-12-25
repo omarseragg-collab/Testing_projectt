@@ -84,8 +84,7 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
 
   if (role === "Administrator") {
     setSession(clientId, "Administrator");
-    msg.className = "notification success";
-    msg.innerHTML = 'Administrator login successful. Open the <a href="admin.html">admin page</a>.';
+    window.location.href = "admin.html";
     return;
   }
 

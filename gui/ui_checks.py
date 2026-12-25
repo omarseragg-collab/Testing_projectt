@@ -326,6 +326,94 @@ with sync_playwright() as p:
     check(page, "UI45", "Transfer to the same account", "ACC-1001, Amount = 100, Target = ACC-1001, Transfer",
           "Transfer rejected (target must be a different account)", a, note.startswith("Transfer failed"))
 
+    # ---------------- Role routing ----------------
+    login(page, "ACC-1001", "abcd", "Administrator")
+    page.wait_for_url("**/admin.html")
+    a = "Opened " + page.url.rsplit("/", 1)[-1]
+    check(page, "UI46", "Administrator login opens the admin page",
+          "Client ID = ACC-1001, Password = abcd, Role = Administrator, click Login",
+          "admin.html opens directly", a, page.url.endswith("admin.html"))
+
+    dashboard(page, "ACC-1001")
+    page.goto(url("admin.html"))
+    page.wait_for_url("**/login.html")
+    a = "Redirected to " + page.url.rsplit("/", 1)[-1]
+    check(page, "UI47", "Client cannot open the admin page", "Log in as a client, then open admin.html directly",
+          "Sent back to login.html", a, page.url.endswith("login.html"))
+
+    # ---------------- Admin page ----------------
+    names = ["verify", "reject", "suspend", "appeal", "close"]
+
+    def admin_login(p):
+        login(p, "ACC-1001", "abcd", "Administrator")
+        p.wait_for_url("**/admin.html")
+
+    def row_status(p, acc):
+        rows = [r.split() for r in text(p, "#accountsBody").splitlines()]
+        words = [w for r in rows for w in r]
+        after = words[words.index(acc):]
+        return next(w for w in after if w in ("Unverified", "Verified", "Suspended", "Closed"))
+
+    allowed = [("UI48", "ACC-5005", "Unverified", ["verify", "reject"]), ("UI49", "ACC-1001", "Verified", ["suspend", "close"]),
+               ("UI50", "ACC-3003", "Suspended", ["appeal", "close"]), ("UI51", "ACC-4004", "Closed", [])]
+    for cid, acc, status, exp in allowed:
+        admin_login(page)
+        got = [n for n in names if page.is_enabled(f"#{n}-{acc}")]
+        a = "Enabled: " + (", ".join(got) or "none")
+        check(page, cid, f"Admin buttons for {status} account", f"Admin page, row {acc}",
+              "Enabled: " + (", ".join(exp) or "none"), a, got == exp and row_status(page, acc) == status)
+
+    dashboard(page, "ACC-1001")
+    admin = page.context.new_page()
+    admin.goto(url("login.html"))
+    admin.fill("#clientId", "ACC-1001")
+    admin.fill("#password", "abcd")
+    admin.check("#roleAdmin")
+    admin.click("#loginBtn")
+    admin.wait_for_url("**/admin.html")
+    admin.click("#suspend-ACC-1001")
+    row = row_status(admin, "ACC-1001")
+    page.wait_for_timeout(400)
+    btns = buttons(page)
+    a = (f"Table '{row}'; dashboard '{text(page, '#statusLabel')}', Withdraw enabled: {btns['withdraw']}, "
+         f"Transfer enabled: {btns['transfer']}")
+    check(admin, "UI52", "Suspend locks the client's dashboard at once",
+          "Dashboard open for ACC-1001; in a second tab the admin clicks Suspend on that row",
+          "Table shows Suspended; dashboard shows Suspended with Withdraw and Transfer disabled", a,
+          row == "Suspended" and text(page, "#statusLabel") == "Suspended" and not btns["withdraw"] and not btns["transfer"])
+    admin.close()
+
+    admin_login(page)
+    seen = []
+    for n in ["verify", "suspend", "appeal", "close"]:
+        page.click(f"#{n}-ACC-5005")
+        seen.append(row_status(page, "ACC-5005"))
+    a = ", ".join(seen)
+    check(page, "UI53", "Full account life through the admin buttons", "ACC-5005: Verify, Suspend, Appeal, Close",
+          "Verified, Suspended, Verified, Closed", a, a == "Verified, Suspended, Verified, Closed")
+
+    page.reload()
+    log = text(page, "#auditBody")
+    rows = page.locator("#auditBody tr").count()
+    a = f"{rows} entries after reload, newest first: {'Closed' in log.splitlines()[0]}"
+    check(page, "UI54", "Activity log records the actions", "After UI53, reload the page and read the activity log",
+          "4 entries after reload, newest first: True", a, a == "4 entries after reload, newest first: True")
+
+    admin_login(page)
+    page.click("#reject-ACC-5005")
+    a = row_status(page, "ACC-5005")
+    check(page, "UI55", "Reject an Unverified account", "ACC-5005: Reject", "Closed", a, a == "Closed")
+
+    admin_login(page)
+    page.evaluate("() => { document.getElementById('appeal-ACC-4004').disabled = false; }")
+    page.click("#appeal-ACC-4004")
+    note = text(page, "#notification")
+    a = f"'{note}', status {row_status(page, 'ACC-4004')}, in log: {'Blocked' in text(page, '#auditBody')}"
+    check(page, "UI56", "Closed account: re-enabled Appeal button clicked",
+          "ACC-4004 (Closed), remove 'disabled' from Appeal in DevTools, click it",
+          "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True", a,
+          a == "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True")
+
     browser.close()
 
 (ROOT / "docs" / "ui-results.json").write_text(json.dumps(results, indent=2))

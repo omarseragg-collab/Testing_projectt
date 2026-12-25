@@ -7,6 +7,7 @@
 // Shared storage (used by login.html, dashboard.html and admin.html):
 //   localStorage "bank.accounts.v1"   = JSON array of {accountNumber, balance, status, clientName}
 //   localStorage "bank.statements.v1" = JSON object {accountNumber: [{type, amount, after}]}
+//   localStorage "bank.audit.v1"      = JSON array of {time, accountNumber, action, change, done}, admin actions
 //   sessionStorage "bank.session.v1"  = JSON {clientId, role} of the logged-in user
 // Every page calls loadBank() on load and bank.save() after any change, so a status change made
 // on the admin page shows on the dashboard (also live, through the "storage" event).
@@ -121,6 +122,7 @@ class ClientController {
 // ---------------- Demo data and shared storage ----------------
 const ACCOUNTS_KEY = "bank.accounts.v1";
 const STATEMENTS_KEY = "bank.statements.v1";
+const AUDIT_KEY = "bank.audit.v1";
 const SESSION_KEY = "bank.session.v1";
 
 // Test fixture: one account per state
@@ -171,11 +173,20 @@ function loadBank() {
   return bank;
 }
 
-// Removes saved accounts and statements: the next loadBank() starts from the demo data
+// Activity log of the admin page
+function readAudit() { return readJson(localStorage, AUDIT_KEY) || []; }
+function addAudit(accountNumber, action, change, done) {
+  const log = readAudit();
+  log.push({ time: new Date().toLocaleString("en-GB"), accountNumber, action, change, done });
+  writeJson(localStorage, AUDIT_KEY, log);
+}
+
+// Removes saved accounts, statements and the activity log: the next loadBank() starts from the demo data
 function resetBank() {
   try {
     localStorage.removeItem(ACCOUNTS_KEY);
     localStorage.removeItem(STATEMENTS_KEY);
+    localStorage.removeItem(AUDIT_KEY);
   } catch (err) { /* storage unavailable */ }
 }
 

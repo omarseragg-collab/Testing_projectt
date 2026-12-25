@@ -10,26 +10,13 @@
   <h1>Admin Page</h1>
   <a href="login.html" id="logoutLink">Log out</a>
 </header>
-<main>
+<main class="wide">
   <div class="card">
     <h2>Accounts</h2>
     <table>
-      <thead><tr><th>Account</th><th>Client</th><th>Balance</th><th>Status</th></tr></thead>
+      <thead><tr><th>Account</th><th>Client</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
       <tbody id="accountsBody"></tbody>
     </table>
-  </div>
-
-  <div class="card">
-    <h2>Change account status</h2>
-    <label for="accountSelect">Account</label>
-    <select id="accountSelect"></select>
-    <p>Current status: <span id="statusLabel" class="status">-</span></p>
-
-    <button id="verifyBtn">Verify</button>
-    <button id="rejectBtn">Reject</button>
-    <button id="violationBtn">Report Violation</button>
-    <button id="appealBtn">Accept Appeal</button>
-    <button id="closeBtn">Close Account</button>
     <p class="hint">Only the actions allowed in the current status are enabled. Closed is final.</p>
 
     <label>Notification</label>
@@ -37,9 +24,20 @@
   </div>
 
   <div class="card">
+    <h2>Activity log</h2>
+    <div class="log">
+      <table>
+        <thead><tr><th>Time</th><th>Account</th><th>Action</th><th>Status change</th></tr></thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" id="auditEmpty">No activity yet.</p>
+  </div>
+
+  <div class="card">
     <label>Test fixture: demo data</label>
     <button id="resetBtn">Reset demo accounts</button>
-    <p class="hint">Only for testing: restores the 5 demo accounts and clears all statements.</p>
+    <p class="hint">Only for testing: restores the 5 demo accounts and clears all statements and the activity log.</p>
   </div>
 </main>
 
@@ -51,17 +49,17 @@ if (!session || session.role !== "Administrator") {
   throw new Error("Not logged in");
 }
 
-const ACTIONS = {
-  verifyBtn:    { trigger: "Verify",      from: ["Unverified"] },
-  rejectBtn:    { trigger: "AdminAction", from: ["Unverified"] },
-  violationBtn: { trigger: "Violation",   from: ["Verified"] },
-  appealBtn:    { trigger: "Appeal",      from: ["Suspended"] },
-  closeBtn:     { trigger: "AdminAction", from: ["Verified", "Suspended"] }
-};
+// Allowed actions per status (state transition matrix). Reject and Close both use the TA's AdminAction trigger.
+const ACTIONS = [
+  { name: "Verify",  trigger: "Verify",      from: ["Unverified"] },
+  { name: "Reject",  trigger: "AdminAction", from: ["Unverified"] },
+  { name: "Suspend", trigger: "Violation",   from: ["Verified"] },
+  { name: "Appeal",  trigger: "Appeal",      from: ["Suspended"] },
+  { name: "Close",   trigger: "AdminAction", from: ["Verified", "Suspended"] }
+];
 
 const $ = (id) => document.getElementById(id);
 let bank = loadBank();
-let selected = bank.service.accounts[0].getAccountNumber();
 
 function money(x) {
   return x.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -79,61 +77,62 @@ function notify(message, success) {
   $("notification").className = "notification " + (success ? "success" : "failure");
 }
 
-function clearNotification() {
-  $("notification").textContent = "";
-  $("notification").className = "notification";
+function tableRow(values) {
+  const row = document.createElement("tr");
+  values.forEach(value => {
+    const cell = document.createElement("td");
+    cell.append(value);
+    row.append(cell);
+  });
+  return row;
+}
+
+function actionButtons(acc) {
+  const box = document.createElement("div");
+  box.className = "actions";
+  ACTIONS.forEach(action => {
+    const btn = document.createElement("button");
+    btn.className = "row-btn";
+    btn.id = action.name.toLowerCase() + "-" + acc.getAccountNumber();
+    btn.textContent = action.name;
+    btn.disabled = !action.from.includes(acc.getStatus());
+    btn.addEventListener("click", () => runAction(acc.getAccountNumber(), action));
+    box.append(btn);
+  });
+  return box;
 }
 
 function render() {
-  const accounts = bank.service.accounts;
-  if (bank.service.findAccount(selected) == null) selected = accounts[0].getAccountNumber();
+  $("accountsBody").replaceChildren(...bank.service.accounts.map(acc => tableRow([
+    acc.getAccountNumber(), acc.clientName, money(acc.getBalance()), statusBadge(acc.getStatus()), actionButtons(acc)
+  ])));
 
-  $("accountsBody").replaceChildren(...accounts.map(acc => {
-    const row = document.createElement("tr");
-    [acc.getAccountNumber(), acc.clientName, money(acc.getBalance()), statusBadge(acc.getStatus())].forEach(value => {
-      const cell = document.createElement("td");
-      cell.append(value);
-      row.append(cell);
-    });
+  const log = readAudit().reverse();   // newest first
+  $("auditBody").replaceChildren(...log.map(e => {
+    const row = tableRow([e.time, e.accountNumber, e.action, e.change]);
+    if (!e.done) row.lastChild.className = "blocked";
     return row;
   }));
-
-  $("accountSelect").replaceChildren(...accounts.map(acc =>
-    new Option(acc.getAccountNumber() + " - " + acc.clientName, acc.getAccountNumber())));
-  $("accountSelect").value = selected;
-
-  const status = bank.service.findAccount(selected).getStatus();
-  $("statusLabel").textContent = status;
-  $("statusLabel").className = "status " + status;
-  Object.entries(ACTIONS).forEach(([id, action]) => {
-    $(id).disabled = !action.from.includes(status);
-  });
+  $("auditEmpty").style.display = log.length ? "none" : "block";
 }
 
-function runAction(action) {
+function runAction(accountNumber, action) {
   bank = loadBank();
-  const acc = bank.service.findAccount(selected);
-  const before = acc ? acc.getStatus() : "Unknown";
+  const acc = bank.service.findAccount(accountNumber);
+  const before = acc.getStatus();
   if (!action.from.includes(before)) {
+    addAudit(accountNumber, action.name, "Blocked, account is " + before, false);
     render();
-    notify("Action not allowed: account is " + before, false);
+    notify("Action not allowed: " + accountNumber + " is " + before, false);
     return;
   }
   acc.updateStatus(action.trigger);
   bank.save();
+  const change = before + " -> " + acc.getStatus();
+  addAudit(accountNumber, action.name, change, true);
   render();
-  notify(selected + ": " + before + " -> " + acc.getStatus(), true);
+  notify(accountNumber + ": " + change, true);
 }
-
-Object.entries(ACTIONS).forEach(([id, action]) => {
-  $(id).addEventListener("click", () => runAction(action));
-});
-
-$("accountSelect").addEventListener("change", () => {
-  selected = $("accountSelect").value;
-  clearNotification();
-  render();
-});
 
 $("resetBtn").addEventListener("click", () => {
   resetBank();

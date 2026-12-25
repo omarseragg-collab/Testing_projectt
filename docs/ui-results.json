@@ -358,5 +358,93 @@
     "expected": "Transfer rejected (target must be a different account)",
     "actual": "'Transfer successful', balance $1,500.00",
     "result": "Fail"
+  },
+  {
+    "id": "UI46",
+    "title": "Administrator login opens the admin page",
+    "steps": "Client ID = ACC-1001, Password = abcd, Role = Administrator, click Login",
+    "expected": "admin.html opens directly",
+    "actual": "Opened admin.html",
+    "result": "Pass"
+  },
+  {
+    "id": "UI47",
+    "title": "Client cannot open the admin page",
+    "steps": "Log in as a client, then open admin.html directly",
+    "expected": "Sent back to login.html",
+    "actual": "Redirected to login.html",
+    "result": "Pass"
+  },
+  {
+    "id": "UI48",
+    "title": "Admin buttons for Unverified account",
+    "steps": "Admin page, row ACC-5005",
+    "expected": "Enabled: verify, reject",
+    "actual": "Enabled: verify, reject",
+    "result": "Pass"
+  },
+  {
+    "id": "UI49",
+    "title": "Admin buttons for Verified account",
+    "steps": "Admin page, row ACC-1001",
+    "expected": "Enabled: suspend, close",
+    "actual": "Enabled: suspend, close",
+    "result": "Pass"
+  },
+  {
+    "id": "UI50",
+    "title": "Admin buttons for Suspended account",
+    "steps": "Admin page, row ACC-3003",
+    "expected": "Enabled: appeal, close",
+    "actual": "Enabled: appeal, close",
+    "result": "Pass"
+  },
+  {
+    "id": "UI51",
+    "title": "Admin buttons for Closed account",
+    "steps": "Admin page, row ACC-4004",
+    "expected": "Enabled: none",
+    "actual": "Enabled: none",
+    "result": "Pass"
+  },
+  {
+    "id": "UI52",
+    "title": "Suspend locks the client's dashboard at once",
+    "steps": "Dashboard open for ACC-1001; in a second tab the admin clicks Suspend on that row",
+    "expected": "Table shows Suspended; dashboard shows Suspended with Withdraw and Transfer disabled",
+    "actual": "Table 'Suspended'; dashboard 'Suspended', Withdraw enabled: False, Transfer enabled: False",
+    "result": "Pass"
+  },
+  {
+    "id": "UI53",
+    "title": "Full account life through the admin buttons",
+    "steps": "ACC-5005: Verify, Suspend, Appeal, Close",
+    "expected": "Verified, Suspended, Verified, Closed",
+    "actual": "Verified, Suspended, Verified, Closed",
+    "result": "Pass"
+  },
+  {
+    "id": "UI54",
+    "title": "Activity log records the actions",
+    "steps": "After UI53, reload the page and read the activity log",
+    "expected": "4 entries after reload, newest first: True",
+    "actual": "4 entries after reload, newest first: True",
+    "result": "Pass"
+  },
+  {
+    "id": "UI55",
+    "title": "Reject an Unverified account",
+    "steps": "ACC-5005: Reject",
+    "expected": "Closed",
+    "actual": "Closed",
+    "result": "Pass"
+  },
+  {
+    "id": "UI56",
+    "title": "Closed account: re-enabled Appeal button clicked",
+    "steps": "ACC-4004 (Closed), remove 'disabled' from Appeal in DevTools, click it",
+    "expected": "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True",
+    "actual": "'Action not allowed: ACC-4004 is Closed', status Closed, in log: True",
+    "result": "Pass"
   }
 ]
