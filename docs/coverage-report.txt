@@ -1,0 +1,64 @@
+Code coverage report (JaCoCo 0.8.12), full test suite
+covered/total per method
+
+Class.method                                                     Lines  Branches
+
+com.bank.model.AccountState                                        5/5         -
+  <clinit>                                                         5/5         -
+
+com.bank.model.Account                                           15/45      7/36
+  <init>                                                           5/6       1/2
+  deposit                                                          0/3       0/4
+  withdraw                                                         4/4       4/6
+  transfer                                                         0/8      0/16
+  startNewDay                                                      0/2         -
+  canReceive                                                       0/1       0/4
+  verify                                                           3/3         -
+  reject                                                           0/3         -
+  reportViolation                                                  0/3         -
+  adminClose                                                       0/3         -
+  appeal                                                           0/3         -
+  requireState                                                     2/3       2/4
+  getBalance                                                       1/1         -
+  getState                                                         0/1         -
+  getTransferredToday                                              0/1         -
+
+com.bank.service.TransactionProcessor                            10/10     10/10
+  <init>                                                           1/1         -
+  processWithdrawals                                               9/9     10/10
+
+com.bank.service.CreditScoreCheck                                14/14     10/10
+  <init>                                                           2/2         -
+  isApproved                                                       8/8       6/6
+  getMessage                                                       1/1         -
+  validateScore                                                    3/3       4/4
+
+banking.Account                                                  34/36     37/37
+  <init>                                                           5/5         -
+  deposit                                                          4/4       4/4
+  withdraw                                                         6/6       8/8
+  transfer                                                         9/9     14/14
+  updateStatus                                                     7/7     11/11
+  getBalance                                                       1/1         -
+  getStatus                                                        1/1         -
+  setStatus                                                        0/2         -
+  getAccountNumber                                                 1/1         -
+
+banking.AccountService                                           15/15       8/8
+  <init>                                                           2/2         -
+  addAccount                                                       2/2         -
+  findAccount                                                      5/5       4/4
+  processDeposit                                                   3/3       2/2
+  processWithdrawal                                                3/3       2/2
+
+banking.TransactionProcessor                                      9/10     12/12
+  <init>                                                           0/1         -
+  validateTransactionMetrics                                       9/9     12/12
+
+banking.ClientController                                         20/20     10/10
+  <init>                                                           4/4         -
+  handleDeposit                                                    4/4       2/2
+  handleWithdrawal                                                 4/4       2/2
+  handleTransfer                                                   8/8       6/6
+
+TOTAL                                                          122/155    94/123

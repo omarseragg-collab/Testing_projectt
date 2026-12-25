@@ -62,7 +62,9 @@ Test class names must end in `Test` (or `WBT`), otherwise Maven skips them silen
 | DEF-07 | `Account` constructor / `setStatus` | Accept any string (e.g. `"closed"`, `"banana"`) | Only Unverified/Verified/Suspended/Closed |
 | DEF-08 | `AccountService.findAccount` (line 109) | An account with a `null` number makes every search throw `NullPointerException`, even for valid accounts after it (test `lNull_nullAccountNumber_crashes`) | Search should skip it or reject null numbers on creation; fix: `accountNumber.equals(acc.getAccountNumber())` |
 | DEF-09 | `ClientController.handleDeposit/handleWithdrawal` | Unknown account number gives `Invalid amount or account closed` (misleading) | Should say the account was not found, like `handleTransfer` does |
-| DEF-10 (proposed, agree before final) | `Account.transfer` | A transfer from an account to itself succeeds (returns `true`, balance unchanged) | A transfer needs a different target account; reject it |
+| DEF-10 | `Account.transfer` | A transfer from an account to itself succeeds (returns `true`, balance unchanged) | A transfer needs a different target account; reject it |
+| DEF-11 | `TransactionProcessor.validateTransactionMetrics` | Never uses `balance`: 5000 on a balance of 100 is accepted | An amount above the balance must be rejected |
+| DEF-12 | `TransactionProcessor.validateTransactionMetrics` | Accepts a Suspended account for amounts up to 100 | Withdrawals and transfers are locked in Suspended |
 
 ## 5. Task division
 | | **Omar** | **Logy** | **Shahd** |
